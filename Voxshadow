@@ -1,0 +1,1781 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VoxShadow - Secret Voice Changer & AI Call</title>
+  <meta name="theme-color" content="#00a8c6" />
+  <link rel="manifest" href="data:application/manifest+json;base64,eyJuYW1lIjoiVm94U2hhZG93Iiwic2hvcnRfbmFtZSI6IlZveFNoYWRvdyIsInN0YXJ0X3VybCI6Ii4iLCJkaXNwbGF5Ijoic3RhbmRhbG9uZSIsImJhY2tncm91bmRfY29sb3IiOiIjZjJmNmY5IiwidGhlbWVfY29sb3IiOiIjMDBhOGM2In0=" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; background: #f2f6f9; color: #1e293b; overflow-x: hidden; }
+    .kvs-header {
+      background: linear-gradient(135deg, #00b4d8 0%, #0096b7 100%);
+      border-bottom-left-radius: 28px;
+      border-bottom-right-radius: 28px;
+    }
+    .kvs-card {
+      background: #ffffff;
+      border-radius: 20px;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+      border: 1px solid #e8eff5;
+    }
+    .icon-circle {
+      width: 54px; height: 54px; border-radius: 9999px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; margin: 0 auto 6px;
+      transition: transform 0.15s ease;
+    }
+    .icon-tile:active .icon-circle { transform: scale(0.92); }
+    .floating-nav {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      border-radius: 24px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+      border: 1px solid #e2e8f0;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="pb-28">
+
+  <!-- TOP CURVED HEADER (KVS Samvad Style) -->
+  <header class="kvs-header text-white px-5 pt-5 pb-14 relative shadow-md">
+    <div class="max-w-md mx-auto flex items-center justify-between">
+      <div>
+        <div class="text-[11px] uppercase tracking-wider text-cyan-100 font-semibold">VoxShadow Dashboard</div>
+        <h1 id="headerTitle" class="text-xl font-extrabold tracking-tight">Home</h1>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openNotifications()" class="relative w-10 h-10 rounded-full bg-white text-cyan-700 flex items-center justify-center shadow-sm active:scale-95 transition">
+          <span class="text-lg">🔔</span>
+          <span id="notifBadge" class="hidden absolute -top-1 -right-1 w-5 h-5 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN APP CONTAINER -->
+  <main class="max-w-md mx-auto px-4 -mt-10 relative z-10 space-y-5">
+
+    <!-- ==================== HOME TAB ==================== -->
+    <section id="tab-home" class="space-y-5">
+      <!-- Profile / Permanent ID Card -->
+      <div class="kvs-card p-4 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="text-xs font-semibold text-cyan-600">Welcome back!</div>
+          <div id="homeDisplayName" class="text-base font-extrabold text-slate-800 truncate">Shadow User</div>
+          <div class="flex items-center gap-2 mt-1">
+            <span class="text-[11px] font-semibold text-slate-500">Permanent ID:</span>
+            <span id="homeMyId" class="text-xs font-extrabold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">VS-USER</span>
+            <button onclick="copyMyId()" class="text-[11px] font-bold text-cyan-600 underline">Copy</button>
+          </div>
+          <div id="netStatusText" class="text-[11px] text-slate-400 mt-1">Connecting network...</div>
+        </div>
+        <button onclick="openChangeIdModal()" class="w-14 h-14 rounded-full bg-gradient-to-br from-cyan-100 to-sky-200 border-2 border-white shadow flex flex-col items-center justify-center shrink-0 active:scale-95 transition">
+          <span class="text-xl">🎭</span>
+          <span class="text-[9px] font-bold text-cyan-800 leading-none">Edit ID</span>
+        </button>
+      </div>
+
+      <!-- Highlight Card (Blue Attendance-Style Hero Card) -->
+      <div class="rounded-2xl p-4 text-white shadow-lg flex items-center justify-between gap-3" style="background: linear-gradient(135deg, #0096b7 0%, #00b4d8 65%, #48cae4 100%);">
+        <div class="space-y-1.5 min-w-0">
+          <div class="text-sm font-bold">Active Voice Preset</div>
+          <div id="heroPresetName" class="inline-block bg-white/25 backdrop-blur px-3 py-1 rounded-full text-xs font-bold truncate max-w-[180px]">Normal</div>
+          <div class="text-[11px] text-cyan-50 pt-1">Echo Cancel: <strong class="text-white">ON</strong> • Zero-Lag</div>
+          <div class="flex gap-2 pt-1">
+            <button onclick="switchTab('ai')" class="bg-white text-cyan-800 px-3 py-1.5 rounded-xl text-xs font-extrabold shadow-sm active:scale-95 transition">AI Call →</button>
+            <button onclick="switchTab('script')" class="bg-cyan-900/35 text-white border border-white/30 px-3 py-1.5 rounded-xl text-xs font-bold active:scale-95 transition">Script Voice</button>
+          </div>
+        </div>
+        <div class="bg-white text-slate-800 rounded-2xl p-2.5 text-center w-[108px] shrink-0 shadow">
+          <div class="w-16 h-16 mx-auto rounded-full border-4 border-emerald-500 flex flex-col items-center justify-center">
+            <span class="text-[11px] font-extrabold text-emerald-600 leading-tight">READY</span>
+            <span class="text-[9px] text-slate-400">Live</span>
+          </div>
+          <button onclick="previewCurrentVoice()" class="mt-2 w-full bg-cyan-500 text-white text-[10px] font-bold py-1 rounded-lg active:scale-95">Test Voice</button>
+        </div>
+      </div>
+
+      <!-- Favorite Slots Quick Bar -->
+      <div class="kvs-card p-3">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-extrabold text-slate-700">Quick Favorites (1-Tap Switch)</span>
+          <button onclick="resetToNormal()" class="text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-lg border border-rose-200">RESET NORMAL</button>
+        </div>
+        <div id="favSlotsBar" class="grid grid-cols-3 gap-2"></div>
+      </div>
+
+      <!-- Section 1: Voice & Calling -->
+      <div>
+        <h2 class="text-base font-extrabold text-slate-800 mb-2.5 px-1">Voice &amp; Calling</h2>
+        <div class="kvs-card p-4 grid grid-cols-3 gap-y-5 gap-x-2 text-center">
+          <button onclick="switchTab('dialer')" class="icon-tile">
+            <div class="icon-circle bg-rose-50 text-rose-500">📞</div>
+            <div class="text-xs font-semibold text-slate-700 leading-tight">Friend Call</div>
+          </button>
+          <button onclick="switchTab('ai')" class="icon-tile">
+            <div class="icon-circle bg-amber-50 text-amber-500">🤖</div>
+            <div class="text-xs font-semibold text-slate-700 leading-tight">AI Call</div>
+          </button>
+          <button onclick="switchTab('lab')" class="icon-tile">
+            <div class="icon-circle bg-sky-50 text-sky-600">🎙️</div>
+            <div class="text-xs font-semibold text-slate-700 leading-tight">Voice Lab</div>
+          </button>
+          <button onclick="switchTab('script')" class="icon-tile">
+            <div class="icon-circle bg-violet-50 text-violet-600">📝</div>
+            <div class="text-xs font-semibold text-slate-700 leading-tight">Script Voice</div>
+          </button>
+          <button onclick="switchTab('lab'); scrollToSection('sfxSection');" class="icon-tile">
+            <div class="icon-circle bg-emerald-50 text-emerald-600">😂</div>
+            <div class="text-xs font-semibold text-slate-700 leading-tight">Soundboard</div>
+          </button>
+          <button onclick="switchTab('lab'); scrollToSection('ambSection');" class="icon-tile">
+            <div class="icon-circle bg-indigo-50 text-indigo-500">🌧️</div>
+            <div class="text-xs font-semibold text-slate-700 leading-tight">Ambient FX</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Section 2: AI Studio & Characters -->
+      <div>
+        <h2 class="text-base font-extrabold text-slate-800 mb-2.5 px-1">AI Studio &amp; Characters</h2>
+        <div class="kvs-card p-4 grid grid-cols-3 gap-y-5 gap-x-2 text-center">
+          <button onclick="switchTab('ai'); selectAiChar('math_teacher');" class="icon-tile">
+            <div class="icon-circle bg-amber-50 text-amber-600">👨‍🏫</div>
+            <div class="text-xs font-semibold text-slate-700 leading-tight">Math Teacher</div>
+          </button>
+          <button onclick="switchTab('ai'); selectAiChar('grandpa');" class="icon-tile">
+            <div class="icon-circle bg-sky-50 text-sky-600">👴</div>
+            <div class="text-xs font-semibold text-slate-700 leading-tight">Grandpa</div>
+          </button>
+          <button onclick="switchTab('ai'); selectAiChar('kid');" class="icon-tile">
+            <div class="icon-circle bg-emerald-50 text-emerald-600">🧒</div>
+            <div class="text-xs font-semibold text-slate-700 leading-tight">Kid Buddy</div>
+          </button>
+          <button onclick="switchTab('ai'); openCreateAiModal();" class="icon-tile">
+            <div class="icon-circle bg-purple-50 text-purple-600">✨</div>
+            <div class="text-xs font-semibold text-slate-700 leading-tight">Create AI</div>
+          </button>
+          <button onclick="switchTab('ai'); openSkitModal();" class="icon-tile">
+            <div class="icon-circle bg-rose-50 text-rose-500">🎬</div>
+            <div class="text-xs font-semibold text-slate-700 leading-tight">Skit Mode</div>
+          </button>
+          <button onclick="switchTab('contacts')" class="icon-tile">
+            <div class="icon-circle bg-pink-50 text-pink-500">👥</div>
+            <div class="text-xs font-semibold text-slate-700 leading-tight">Contacts (15+)</div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SCRIPT VOICE STUDIO TAB ==================== -->
+    <section id="tab-script" class="hidden space-y-4">
+      <div class="kvs-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-800">Script Voice Studio</h2>
+            <p class="text-[11px] text-slate-500">Write or auto-generate a script, play in any voice &amp; download!</p>
+          </div>
+          <span class="text-xl">📝</span>
+        </div>
+
+        <!-- Topic -> Auto Script Generator -->
+        <div class="space-y-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <label class="text-[11px] font-bold text-slate-600">Auto-Generate Script from Topic</label>
+          <div class="flex gap-2">
+            <input id="scriptTopicInput" type="text" placeholder="e.g. Funny prank call with math teacher" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium focus:outline-none focus:ring-2 focus:ring-cyan-500" />
+            <button id="genScriptBtn" onclick="generateScriptFromTopic()" class="px-3 py-2 rounded-xl bg-violet-600 text-white text-xs font-extrabold active:scale-95 shrink-0">✨ Generate</button>
+          </div>
+        </div>
+
+        <!-- Voice Selector for Script -->
+        <div class="space-y-1.5">
+          <label class="text-[11px] font-bold text-slate-600">Select Voice for Script</label>
+          <select id="scriptVoiceSelect" onchange="selectVoicePreset(this.value)" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-500"></select>
+        </div>
+
+        <!-- Editable Script Box -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label class="text-[11px] font-bold text-slate-600">Your Script (English / Hindi)</label>
+            <button onclick="document.getElementById('scriptTextArea').value=''" class="text-[10px] font-bold text-rose-500">Clear</button>
+          </div>
+          <textarea id="scriptTextArea" rows="6" placeholder="Write your funny script here or tap Generate above..." class="w-full p-3 rounded-xl border border-slate-200 bg-slate-50 text-xs leading-relaxed text-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-500">Hello! This is my voice, you like it?
+यह मेरी आवाज़ है, क्या आपको यह पसंद आई?
+Today we are making a super funny video with VoxShadow!</textarea>
+        </div>
+
+        <!-- Playback Controls -->
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="playScriptAloud()" class="py-3 rounded-xl bg-cyan-500 text-white text-xs font-extrabold shadow active:scale-95">▶️ Speak Script</button>
+          <button onclick="stopAllSpeech()" class="py-3 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold active:scale-95">⏹️ Stop Speaking</button>
+        </div>
+      </div>
+
+      <!-- Download & Record Voiceover Card -->
+      <div class="kvs-card p-4 space-y-3">
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-800">Download Script &amp; Audio</h3>
+          <p class="text-[11px] text-slate-500">Download your script file or record your voiceover with the active voice changer directly to audio!</p>
+        </div>
+        <div class="grid grid-cols-1 gap-2">
+          <button id="scriptRecBtn" onclick="toggleScriptVoiceoverRecord()" class="w-full py-3 rounded-xl bg-rose-500 text-white text-xs font-extrabold shadow active:scale-95">🎙️ Record &amp; Download Voiceover Audio (.webm)</button>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="downloadScriptTxt()" class="py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold active:scale-95">⬇️ Download Script (.txt)</button>
+            <button onclick="copyScriptText()" class="py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold active:scale-95">📋 Copy Script</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== FRIEND DIALER TAB ==================== -->
+    <section id="tab-dialer" class="hidden space-y-4">
+      <div class="kvs-card p-5 space-y-4">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-800">Call a Friend</h2>
+          <p class="text-xs text-slate-500">Enter a Permanent Secret ID to connect with zero-lag audio.</p>
+        </div>
+        <div class="space-y-2">
+          <label class="text-xs font-bold text-slate-600">Friend's Secret ID</label>
+          <input id="dialPeerInput" type="text" placeholder="e.g. RAHUL-99" class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 text-base font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-500" />
+        </div>
+        <button onclick="startFriendCallFromInput()" class="w-full py-3.5 rounded-xl bg-emerald-500 text-white font-extrabold text-base shadow-md active:scale-95 transition">📞 Start Live Call</button>
+      </div>
+
+      <div class="kvs-card p-4 space-y-2">
+        <div class="text-xs font-extrabold text-slate-700">Your Saved Quick Dial</div>
+        <div id="quickDialList" class="space-y-2 max-h-60 overflow-y-auto"></div>
+      </div>
+    </section>
+
+    <!-- ==================== AI CALL TAB ==================== -->
+    <section id="tab-ai" class="hidden space-y-4">
+      <!-- AI Character Picker Card -->
+      <div class="kvs-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-800">Human AI Characters</h2>
+            <p class="text-[11px] text-slate-500">Talk in Hindi, English, Urdu, Tamil — AI replies in your language!</p>
+          </div>
+          <button onclick="openCreateAiModal()" class="text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200 px-2.5 py-1.5 rounded-xl">+ Create AI</button>
+        </div>
+        <div id="aiCharGrid" class="grid grid-cols-3 gap-2"></div>
+      </div>
+
+      <!-- AI Mood & Skit Card -->
+      <div class="kvs-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="text-xs font-extrabold text-slate-700">AI Mood Switch</div>
+          <button onclick="openSkitModal()" class="text-[11px] font-bold text-cyan-700 underline">🎬 Skit Mode</button>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="setAiMood('funny')" data-mood="funny" class="mood-btn py-2 px-1 rounded-xl text-xs font-bold border bg-emerald-50 text-emerald-700 border-emerald-300">😂 Funny</button>
+          <button onclick="setAiMood('angry')" data-mood="angry" class="mood-btn py-2 px-1 rounded-xl text-xs font-bold border bg-slate-50 text-slate-600 border-slate-200">😠 Strict</button>
+          <button onclick="setAiMood('shy')" data-mood="shy" class="mood-btn py-2 px-1 rounded-xl text-xs font-bold border bg-slate-50 text-slate-600 border-slate-200">😳 Shy</button>
+        </div>
+      </div>
+
+      <!-- Live AI Call Box -->
+      <div class="kvs-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div id="activeAiAvatar" class="w-11 h-11 rounded-full bg-amber-100 flex items-center justify-center text-2xl">👨‍🏫</div>
+            <div>
+              <div id="activeAiName" class="text-sm font-extrabold text-slate-800">Math Teacher</div>
+              <div id="activeAiSub" class="text-[11px] text-slate-500">Mood: FUNNY • Any Language</div>
+            </div>
+          </div>
+          <button id="aiCallBtn" onclick="toggleAiCall()" class="px-4 py-2 rounded-xl bg-cyan-500 text-white text-xs font-extrabold shadow active:scale-95">📞 Call AI</button>
+        </div>
+
+        <div id="aiChatLog" class="bg-slate-50 border border-slate-200 rounded-xl p-3 h-44 overflow-y-auto space-y-2 text-xs">
+          <div class="text-center text-slate-400 py-8">Tap <strong>Call AI</strong> to speak, or type a message below to test instantly!</div>
+        </div>
+
+        <div class="flex gap-2">
+          <input id="aiTextInput" type="text" placeholder="Type in Hindi, English, Urdu, Tamil..." class="flex-1 px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs focus:outline-none focus:ring-2 focus:ring-cyan-500" onkeypress="if(event.key==='Enter') sendAiText();" />
+          <button onclick="sendAiText()" class="px-4 py-2.5 rounded-xl bg-slate-800 text-white text-xs font-bold active:scale-95">Send</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VOICE LAB TAB ==================== -->
+    <section id="tab-lab" class="hidden space-y-4">
+      <!-- Self Test & Live Waveform -->
+      <div class="kvs-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-800">Voice Lab &amp; Preview</h2>
+            <p class="text-[11px] text-slate-500">Every voice speaks the same English + Hindi sentence.</p>
+          </div>
+          <button id="selfTestBtn" onclick="toggleSelfTest()" class="px-3 py-1.5 rounded-xl bg-slate-800 text-white text-[11px] font-bold active:scale-95">Self-Test: OFF</button>
+        </div>
+        <canvas id="waveCanvas" class="w-full h-16 rounded-xl bg-slate-900"></canvas>
+
+        <!-- Editable Test Sentences (English + Hindi) -->
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-extrabold text-slate-700">Voice Check Sentences (Editable)</span>
+            <button onclick="resetTestSentences()" class="text-[10px] font-bold text-cyan-600 underline">Default</button>
+          </div>
+          <input id="testEnInput" type="text" value="This is my voice, you like it?" onchange="saveTestSentences()" placeholder="English test sentence..." class="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700" />
+          <input id="testHiInput" type="text" value="यह मेरी आवाज़ है, क्या आपको यह पसंद आई?" onchange="saveTestSentences()" placeholder="Hindi test sentence..." class="w-full px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium text-slate-700" />
+        </div>
+
+        <div class="flex gap-2">
+          <button onclick="previewCurrentVoice()" class="flex-1 py-2.5 rounded-xl bg-cyan-500 text-white text-xs font-extrabold shadow active:scale-95">🔊 Test Voice (EN + HI)</button>
+          <button onclick="resetToNormal()" class="px-4 py-2.5 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold active:scale-95">Reset Normal</button>
+        </div>
+      </div>
+
+      <!-- Category Tabs -->
+      <div class="kvs-card p-4 space-y-3">
+        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+          <button onclick="setLabCategory('male')" data-cat="male" class="cat-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-500 text-white">Male</button>
+          <button onclick="setLabCategory('kid')" data-cat="kid" class="cat-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600">Kid (High Freq)</button>
+          <button onclick="setLabCategory('ai')" data-cat="ai" class="cat-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600">AI &amp; Robot</button>
+          <button onclick="setLabCategory('fx')" data-cat="fx" class="cat-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600">Scary &amp; FX</button>
+        </div>
+        <div id="presetGrid" class="grid grid-cols-2 gap-2"></div>
+        <div class="space-y-2 pt-2 border-t border-slate-100">
+          <div class="flex justify-between text-[11px] font-bold text-slate-600"><span>Pitch / Frequency</span><span id="pitchVal">0</span></div>
+          <input id="pitchSlider" type="range" min="-12" max="12" value="0" class="w-full accent-cyan-500" oninput="updateSliders()" />
+          <div class="flex justify-between text-[11px] font-bold text-slate-600"><span>Bass / Deepness</span><span id="bassVal">0</span></div>
+          <input id="bassSlider" type="range" min="-10" max="20" value="0" class="w-full accent-cyan-500" oninput="updateSliders()" />
+        </div>
+      </div>
+
+      <!-- Ambient Background Sounds -->
+      <div id="ambSection" class="kvs-card p-4 space-y-3">
+        <div class="text-xs font-extrabold text-slate-700">Ambient Background FX</div>
+        <div class="flex gap-2 overflow-x-auto no-scrollbar">
+          <button onclick="setAmbient('none')" data-amb="none" class="amb-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-500 text-white">Off</button>
+          <button onclick="setAmbient('rain')" data-amb="rain" class="amb-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600">🌧️ Rain</button>
+          <button onclick="setAmbient('wind')" data-amb="wind" class="amb-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600">💨 Wind</button>
+          <button onclick="setAmbient('city')" data-amb="city" class="amb-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600">🚗 City</button>
+          <button onclick="setAmbient('train')" data-amb="train" class="amb-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600">🚆 Train</button>
+        </div>
+        <input id="ambVolSlider" type="range" min="0" max="100" value="45" class="w-full accent-cyan-500" oninput="updateAmbientVolume()" />
+      </div>
+
+      <!-- Funny Soundboard -->
+      <div id="sfxSection" class="kvs-card p-4 space-y-3">
+        <div class="text-xs font-extrabold text-slate-700">Funny Soundboard (1-Tap)</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="playSfx('laugh')" class="py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold active:scale-95">😂 Laugh Track</button>
+          <button onclick="playSfx('bleep')" class="py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold active:scale-95">🤬 Censor Bleep</button>
+          <button onclick="playSfx('boom')" class="py-2.5 rounded-xl bg-purple-50 border border-purple-200 text-purple-700 text-xs font-bold active:scale-95">💥 Vine Boom</button>
+          <button onclick="playSfx('drums')" class="py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold active:scale-95">🥁 Ba-Dum-Tss</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CONTACTS TAB (15+ Lifetime Saved) ==================== -->
+    <section id="tab-contacts" class="hidden space-y-4">
+      <div class="kvs-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-800">Saved Contacts (15+)</h2>
+            <p class="text-[11px] text-slate-500">Lifetime saved on your phone. Auto-tracks changed IDs!</p>
+          </div>
+          <span id="contactCountBadge" class="text-[11px] font-extrabold bg-cyan-50 text-cyan-700 px-2.5 py-1 rounded-full">0 Saved</span>
+        </div>
+        <div class="grid grid-cols-1 gap-2">
+          <input id="cNameInput" type="text" placeholder="Friend Name (e.g. Rahul)" class="px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold" />
+          <div class="flex gap-2">
+            <input id="cIdInput" type="text" placeholder="Secret ID (e.g. RAHUL-99)" class="flex-1 px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold" />
+            <button onclick="saveContact()" class="px-4 py-2.5 rounded-xl bg-cyan-500 text-white text-xs font-extrabold active:scale-95">Save</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="contactsList" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ==================== SETTINGS TAB ==================== -->
+    <section id="tab-settings" class="hidden space-y-4">
+      <div class="kvs-card p-4 space-y-3">
+        <h2 class="text-base font-extrabold text-slate-800">My Identity &amp; Install</h2>
+        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200">
+          <div>
+            <div class="text-xs font-bold text-slate-700">Permanent Secret ID</div>
+            <div id="settingsMyId" class="text-sm font-extrabold text-emerald-600">VS-USER</div>
+          </div>
+          <button onclick="openChangeIdModal()" class="px-3 py-1.5 rounded-xl bg-cyan-500 text-white text-xs font-bold">Change ID</button>
+        </div>
+        <button id="pwaInstallBtn" onclick="triggerPwaInstall()" class="w-full py-3 rounded-xl bg-emerald-500 text-white text-sm font-extrabold shadow active:scale-95">📲 Install VoxShadow App</button>
+      </div>
+
+      <div class="kvs-card p-4 space-y-3">
+        <h2 class="text-base font-extrabold text-slate-800">Audio Engine (Zero-Echo)</h2>
+        <label class="flex items-center justify-between text-xs font-semibold text-slate-700">
+          <span>Echo Cancellation (Speaker Safe)</span>
+          <input id="optEcho" type="checkbox" checked class="w-4 h-4 accent-cyan-500" />
+        </label>
+        <label class="flex items-center justify-between text-xs font-semibold text-slate-700">
+          <span>Noise Suppression</span>
+          <input id="optNoise" type="checkbox" checked class="w-4 h-4 accent-cyan-500" />
+        </label>
+        <label class="flex items-center justify-between text-xs font-semibold text-slate-700">
+          <span>Auto Gain Control</span>
+          <input id="optGain" type="checkbox" checked class="w-4 h-4 accent-cyan-500" />
+        </label>
+      </div>
+
+      <div class="kvs-card p-4 space-y-2">
+        <h2 class="text-base font-extrabold text-slate-800">Optional Gemini AI Key</h2>
+        <p class="text-[11px] text-slate-500">Leave blank for built-in smart scripts &amp; AI replies, or add your free Google AI Studio key for live Gemini responses.</p>
+        <input id="geminiKeyInput" type="password" placeholder="AIza..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs" />
+        <button onclick="saveGeminiKey()" class="w-full py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">Save API Key</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FLOATING BOTTOM NAVIGATION BAR -->
+  <nav class="fixed bottom-4 left-4 right-4 max-w-md mx-auto floating-nav p-2 flex items-center justify-around z-40">
+    <button onclick="switchTab('home')" data-tab="home" class="nav-btn flex items-center gap-1 px-3 py-2 rounded-2xl text-xs font-bold bg-cyan-500 text-white">🏠 <span>Home</span></button>
+    <button onclick="switchTab('ai')" data-tab="ai" class="nav-btn flex items-center gap-1 px-2.5 py-2 rounded-2xl text-xs font-bold text-slate-500">🤖 <span>AI</span></button>
+    <button onclick="switchTab('lab')" data-tab="lab" class="nav-btn flex items-center gap-1 px-2.5 py-2 rounded-2xl text-xs font-bold text-slate-500">🎙️ <span>Lab</span></button>
+    <button onclick="switchTab('script')" data-tab="script" class="nav-btn flex items-center gap-1 px-2.5 py-2 rounded-2xl text-xs font-bold text-slate-500">📝 <span>Script</span></button>
+    <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn flex items-center gap-1 px-2.5 py-2 rounded-2xl text-xs font-bold text-slate-500">⚙️ <span>Set</span></button>
+  </nav>
+
+  <!-- ACTIVE CALL OVERLAY -->
+  <div id="activeCallOverlay" class="hidden fixed inset-0 bg-slate-950/95 text-white z-50 flex flex-col justify-between p-6">
+    <div class="text-center pt-6 space-y-1">
+      <div class="text-xs font-semibold text-cyan-400 uppercase tracking-widest">Live Encrypted Call</div>
+      <h2 id="callPartnerName" class="text-2xl font-extrabold">Friend</h2>
+      <div id="callPartnerSub" class="text-xs text-slate-400"></div>
+      <div id="callTimer" class="text-lg font-mono font-bold text-emerald-400 pt-2">00:00</div>
+    </div>
+
+    <div class="space-y-4">
+      <div class="bg-slate-900 rounded-2xl p-3 border border-slate-800 space-y-2">
+        <div class="flex justify-between text-[11px] font-bold text-slate-300">
+          <span>Quick Voice Switch</span>
+          <button onclick="resetToNormal()" class="text-rose-400">RESET NORMAL</button>
+        </div>
+        <div id="callVoiceQuickBar" class="flex gap-2 overflow-x-auto no-scrollbar"></div>
+      </div>
+
+      <div class="grid grid-cols-4 gap-3 text-center">
+        <button id="muteBtn" onclick="toggleMute()" class="py-3 rounded-2xl bg-slate-800 text-xs font-bold">🎙️<br/>Mute</button>
+        <button id="recordBtn" onclick="toggleRecording()" class="py-3 rounded-2xl bg-slate-800 text-xs font-bold">⏺️<br/>Record</button>
+        <button onclick="playSfx('boom')" class="py-3 rounded-2xl bg-slate-800 text-xs font-bold">💥<br/>Boom</button>
+        <button onclick="endActiveCall()" class="py-3 rounded-2xl bg-rose-600 text-xs font-extrabold">🔴<br/>End</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- INCOMING CALL MODAL -->
+  <div id="incomingCallModal" class="hidden fixed inset-0 bg-slate-900/90 text-white z-50 flex flex-col items-center justify-center p-6 text-center space-y-6">
+    <div class="w-24 h-24 rounded-full bg-cyan-500/20 border-4 border-cyan-400 flex items-center justify-center text-4xl animate-pulse">📞</div>
+    <div>
+      <div class="text-xs uppercase tracking-widest text-cyan-300 font-bold">Incoming Call</div>
+      <h2 id="incomingCallerName" class="text-2xl font-extrabold mt-1">Caller</h2>
+      <div id="incomingCallerNote" class="text-xs text-amber-300 mt-1"></div>
+    </div>
+    <div class="flex gap-5 w-full max-w-xs">
+      <button onclick="declineIncoming()" class="flex-1 py-3.5 rounded-2xl bg-rose-600 font-extrabold">Decline</button>
+      <button onclick="acceptIncoming()" class="flex-1 py-3.5 rounded-2xl bg-emerald-500 font-extrabold">Accept</button>
+    </div>
+  </div>
+
+  <!-- CHANGE PERMANENT ID MODAL -->
+  <div id="changeIdModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-5 w-full max-w-sm space-y-3 shadow-xl">
+      <h3 class="text-base font-extrabold text-slate-800">Set Permanent ID &amp; Name</h3>
+      <p class="text-xs text-slate-500">When you change your ID, saved friends will see your old ID in brackets so they still recognize you!</p>
+      <input id="editDisplayNameInput" type="text" placeholder="Your Display Name" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold" />
+      <input id="editMyIdInput" type="text" placeholder="Custom ID (e.g. ISHAN-99)" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold uppercase" />
+      <div class="flex gap-2 pt-1">
+        <button onclick="closeModal('changeIdModal')" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold">Cancel</button>
+        <button onclick="applyMyIdChange()" class="flex-1 py-2.5 rounded-xl bg-cyan-500 text-white text-xs font-extrabold">Save Forever</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CREATE CUSTOM AI MODAL -->
+  <div id="createAiModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-5 w-full max-w-sm space-y-3 shadow-xl">
+      <h3 class="text-base font-extrabold text-slate-800">Create Custom AI Character</h3>
+      <input id="newAiName" type="text" placeholder="Name (e.g. Sharma Ji)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs" />
+      <input id="newAiAge" type="text" placeholder="Age / Role (e.g. 65 yr old neighbor)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs" />
+      <input id="newAiHabit" type="text" placeholder="Habit (e.g. Gives funny life advice)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs" />
+      <div class="flex gap-2">
+        <button onclick="closeModal('createAiModal')" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold">Cancel</button>
+        <button onclick="saveCustomAi()" class="flex-1 py-2.5 rounded-xl bg-purple-600 text-white text-xs font-extrabold">Create &amp; Call</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SKIT MODE MODAL -->
+  <div id="skitModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-5 w-full max-w-sm space-y-3 shadow-xl">
+      <h3 class="text-base font-extrabold text-slate-800">Instant Skit / Scene Mode</h3>
+      <p class="text-xs text-slate-500">1-Tap sets the AI character, mood, and your voice preset together!</p>
+      <button onclick="applySkit('classroom')" class="w-full p-3 rounded-xl bg-amber-50 border border-amber-200 text-left">
+        <div class="text-xs font-extrabold text-amber-800">🏫 Classroom Scene</div>
+        <div class="text-[11px] text-amber-700">AI: Strict Math Teacher • You: Kid Voice</div>
+      </button>
+      <button onclick="applySkit('grandpa_house')" class="w-full p-3 rounded-xl bg-sky-50 border border-sky-200 text-left">
+        <div class="text-xs font-extrabold text-sky-800">🏡 Grandpa's Story</div>
+        <div class="text-[11px] text-sky-700">AI: Funny Grandpa • Ambient: Rain</div>
+      </button>
+      <button onclick="applySkit('street')" class="w-full p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-left">
+        <div class="text-xs font-extrabold text-emerald-800">🚗 Street Prank</div>
+        <div class="text-[11px] text-emerald-700">AI: Cool Brother • Ambient: City</div>
+      </button>
+      <button onclick="closeModal('skitModal')" class="w-full py-2 rounded-xl bg-slate-100 text-slate-600 text-xs font-bold">Close</button>
+    </div>
+  </div>
+
+  <!-- NOTIFICATIONS MODAL -->
+  <div id="notifModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl p-5 w-full max-w-sm space-y-3 shadow-xl">
+      <h3 class="text-base font-extrabold text-slate-800">ID Change Alerts</h3>
+      <div id="notifList" class="space-y-2 max-h-56 overflow-y-auto text-xs text-slate-600">No recent updates.</div>
+      <button onclick="closeModal('notifModal')" class="w-full py-2 rounded-xl bg-cyan-500 text-white text-xs font-bold">Done</button>
+    </div>
+  </div>
+
+  <!-- TOAST MESSAGE -->
+  <div id="toast" class="hidden fixed top-5 left-1/2 -translate-x-1/2 z-[60] bg-slate-900 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg max-w-[90vw] text-center"></div>
+
+  <audio id="remoteAudio" autoplay playsinline></audio>
+
+  <script>
+    // ==================== STATE & PERMANENT STORAGE ====================
+    const STORAGE_KEY = 'voxshadow_state_v3';
+    const DEFAULT_EN_SENTENCE = 'This is my voice, you like it?';
+    const DEFAULT_HI_SENTENCE = 'यह मेरी आवाज़ है, क्या आपको यह पसंद आई?';
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
+      myId: 'VS-' + Math.floor(1000 + Math.random() * 9000),
+      displayName: 'Ishan',
+      previousIds: [],
+      contacts: [],
+      notifications: [],
+      favorites: ['fx_scary', 'kid_tiny', 'ai_robot'],
+      customAis: [],
+      geminiKey: '',
+      testEn: DEFAULT_EN_SENTENCE,
+      testHi: DEFAULT_HI_SENTENCE
+    };
+
+    function persist() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+    // Carefully tuned presets: Scary = ultra-deep/slow, Kid = high frequency (1.85 - 2.0 pitch)
+    const VOICE_PRESETS = [
+      { id: 'normal', name: 'Normal', cat: 'male', pitch: 0, bass: 0, spPitch: 1.0, rate: 1.0, icon: '🧑' },
+      { id: 'male_deep', name: 'Deep Villain', cat: 'male', pitch: -9, bass: 16, spPitch: 0.42, rate: 0.84, icon: '😈' },
+      { id: 'male_elder', name: 'Old Man', cat: 'male', pitch: -5, bass: 8, spPitch: 0.65, rate: 0.78, icon: '👴' },
+      { id: 'male_teen', name: 'Cool Teen', cat: 'male', pitch: 3, bass: -2, spPitch: 1.15, rate: 1.08, icon: '😎' },
+      { id: 'kid_tiny', name: 'Tiny Kid (High)', cat: 'kid', pitch: 11, bass: -8, spPitch: 1.9, rate: 1.22, icon: '🧒' },
+      { id: 'kid_chipmunk', name: 'Chipmunk (Ultra High)', cat: 'kid', pitch: 12, bass: -10, spPitch: 2.0, rate: 1.38, icon: '🐿️' },
+      { id: 'ai_robot', name: 'Sci-Fi Robot', cat: 'ai', pitch: -3, bass: 6, spPitch: 0.75, rate: 0.92, robot: true, icon: '🤖' },
+      { id: 'ai_male', name: 'AI Male Smooth', cat: 'ai', pitch: -2, bass: 4, spPitch: 0.85, rate: 0.98, icon: '🎙️' },
+      { id: 'ai_female', name: 'AI Female', cat: 'ai', pitch: 7, bass: -5, spPitch: 1.55, rate: 1.04, icon: '🎧' },
+      { id: 'fx_scary', name: 'Scary Ghost', cat: 'fx', pitch: -12, bass: 20, spPitch: 0.22, rate: 0.72, echo: true, icon: '👻' },
+      { id: 'fx_echo', name: 'Cave Echo', cat: 'fx', pitch: -1, bass: 5, spPitch: 0.92, rate: 0.88, echo: true, icon: '🔊' },
+      { id: 'fx_walkie', name: 'Walkie-Talkie', cat: 'fx', pitch: 2, bass: -6, spPitch: 1.05, rate: 1.1, icon: '📻' }
+    ];
+
+    const DEFAULT_AIS = [
+      { id: 'math_teacher', name: 'Math Teacher', icon: '👨‍🏫', pitch: 0.82, rate: 0.96, role: 'strict Indian math teacher' },
+      { id: 'grandpa', name: 'Grandpa', icon: '👴', pitch: 0.65, rate: 0.80, role: 'funny 70-year-old grandpa' },
+      { id: 'big_bro', name: 'Big Brother', icon: '😎', pitch: 0.95, rate: 1.08, role: 'supportive cool older brother' },
+      { id: 'kid', name: 'Kid Buddy', icon: '🧒', pitch: 1.85, rate: 1.20, role: 'funny naughty little kid' },
+      { id: 'anchor', name: 'News Anchor', icon: '🎙️', pitch: 0.92, rate: 1.05, role: 'dramatic breaking news anchor' },
+      { id: 'friend', name: 'Funny Friend', icon: '😂', pitch: 1.05, rate: 1.06, role: 'hilarious best friend' }
+    ];
+
+    let currentPreset = VOICE_PRESETS[0];
+    let currentLabCat = 'male';
+    let currentAi = DEFAULT_AIS[0];
+    let currentMood = 'funny';
+    let aiCallActive = false;
+    let recognition = null;
+    let deferredPrompt = null;
+
+    // WebRTC & Audio Engine
+    let peer = null, activeCall = null, incomingCallObj = null;
+    let callTimerInterval = null, callSeconds = 0;
+    let audioCtx = null, localStream = null, sourceNode = null, destNode = null;
+    let monitorGain = null, biquad = null, bandpass = null, delayNode = null, feedbackGain = null;
+    let oscNode = null, ringMod = null, analyser = null;
+    let pitchDelay = null, pitchLfo = null, pitchLfoGain = null;
+    let ambientSource = null, ambientFilter = null, ambientLfo = null, ambientGain = null, ambientTimer = null, currentAmbient = 'none';
+    let isSelfTesting = false, isMuted = false;
+    let mediaRecorder = null, recordedChunks = [];
+    let scriptRecorder = null, scriptChunks = [];
+
+    function getOrCreateAudioCtx() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window._toastT);
+      window._toastT = setTimeout(() => t.classList.add('hidden'), 2800);
+    }
+
+    function switchTab(tab) {
+      ['home', 'dialer', 'ai', 'lab', 'script', 'contacts', 'settings'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+      });
+      const titles = {
+        home: 'Home', dialer: 'Friend Call', ai: 'AI Call Studio',
+        lab: 'Voice Lab', script: 'Script Voice Studio', contacts: 'Contacts', settings: 'Settings'
+      };
+      document.getElementById('headerTitle').textContent = titles[tab] || 'VoxShadow';
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        const active = b.dataset.tab === tab;
+        b.className = 'nav-btn flex items-center gap-1 px-2.5 py-2 rounded-2xl text-xs font-bold ' + (active ? 'bg-cyan-500 text-white shadow' : 'text-slate-500');
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function scrollToSection(id) {
+      setTimeout(() => { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 150);
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function syncIdentityUI() {
+      document.getElementById('homeDisplayName').textContent = state.displayName;
+      document.getElementById('homeMyId').textContent = state.myId;
+      document.getElementById('settingsMyId').textContent = state.myId;
+      document.getElementById('geminiKeyInput').value = state.geminiKey || '';
+      document.getElementById('testEnInput').value = state.testEn || DEFAULT_EN_SENTENCE;
+      document.getElementById('testHiInput').value = state.testHi || DEFAULT_HI_SENTENCE;
+      const badge = document.getElementById('notifBadge');
+      if (state.notifications.length > 0) {
+        badge.textContent = state.notifications.length;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    // ==================== PERMANENT ID & CHANGE BROADCAST ====================
+    function copyMyId() {
+      const ta = document.createElement('textarea');
+      ta.value = state.myId;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Copied Permanent ID: ' + state.myId);
+    }
+
+    function openChangeIdModal() {
+      document.getElementById('editDisplayNameInput').value = state.displayName;
+      document.getElementById('editMyIdInput').value = state.myId;
+      document.getElementById('changeIdModal').classList.remove('hidden');
+    }
+
+    function applyMyIdChange() {
+      const newName = document.getElementById('editDisplayNameInput').value.trim() || state.displayName;
+      const newId = document.getElementById('editMyIdInput').value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+      if (!newId || newId.length < 3) { showToast('Please enter a valid ID (min 3 characters).'); return; }
+      const oldId = state.myId;
+      const oldName = state.displayName;
+      if (oldId !== newId) {
+        if (!state.previousIds.includes(oldId)) state.previousIds.push(oldId);
+        notifyContactsOfIdChange(oldId, newId, oldName, newName);
+        state.notifications.unshift(`You changed ID: ${oldId} → ${newId}`);
+      }
+      state.myId = newId;
+      state.displayName = newName;
+      persist();
+      syncIdentityUI();
+      closeModal('changeIdModal');
+      initPeer();
+      showToast(`Saved! ID is now ${newId}`);
+    }
+
+    function notifyContactsOfIdChange(oldId, newId, oldName, newName) {
+      if (!peer) return;
+      state.contacts.forEach(c => {
+        try {
+          const conn = peer.connect(c.id);
+          conn.on('open', () => {
+            conn.send({ type: 'ID_CHANGE', oldId, newId, oldName, newName });
+            setTimeout(() => conn.close(), 800);
+          });
+        } catch (e) {}
+      });
+    }
+
+    function openNotifications() {
+      const list = document.getElementById('notifList');
+      list.innerHTML = state.notifications.length
+        ? state.notifications.map(n => `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-medium">${n}</div>`).join('')
+        : '<div class="text-center text-slate-400 py-4">No recent ID change alerts.</div>';
+      document.getElementById('notifModal').classList.remove('hidden');
+    }
+
+    // ==================== CONTACTS (15+ LIFETIME SAVED) ====================
+    function saveContact() {
+      const name = document.getElementById('cNameInput').value.trim();
+      const id = document.getElementById('cIdInput').value.trim().toUpperCase();
+      if (!name || !id) { showToast('Enter both name and Secret ID.'); return; }
+      const existing = state.contacts.find(c => c.id === id);
+      if (existing) { existing.name = name; }
+      else { state.contacts.push({ name, id, oldNote: '' }); }
+      document.getElementById('cNameInput').value = '';
+      document.getElementById('cIdInput').value = '';
+      persist();
+      renderContacts();
+      showToast('Contact saved permanently!');
+    }
+
+    function deleteContact(id) {
+      state.contacts = state.contacts.filter(c => c.id !== id);
+      persist();
+      renderContacts();
+    }
+
+    function renderContacts() {
+      document.getElementById('contactCountBadge').textContent = state.contacts.length + ' Saved';
+      const list = document.getElementById('contactsList');
+      const quick = document.getElementById('quickDialList');
+      if (state.contacts.length === 0) {
+        list.innerHTML = '<div class="kvs-card p-6 text-center text-xs text-slate-400">No contacts saved yet. Add 15+ friends above!</div>';
+        quick.innerHTML = '<div class="text-xs text-slate-400 text-center py-2">Add friends in the Contacts tab.</div>';
+        return;
+      }
+      list.innerHTML = state.contacts.map(c => `
+        <div class="kvs-card p-3.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-sm font-extrabold text-slate-800 truncate">${c.name} ${c.oldNote ? `<span class="text-[10px] font-bold text-amber-600">(${c.oldNote})</span>` : ''}</div>
+            <div class="text-[11px] font-semibold text-cyan-600">${c.id}</div>
+          </div>
+          <div class="flex gap-1.5 shrink-0">
+            <button onclick="callPeerById('${c.id}', '${c.name}')" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-bold">Call</button>
+            <button onclick="deleteContact('${c.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold">✕</button>
+          </div>
+        </div>
+      `).join('');
+      quick.innerHTML = state.contacts.map(c => `
+        <button onclick="callPeerById('${c.id}', '${c.name}')" class="w-full p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-left active:scale-95">
+          <span class="text-xs font-bold text-slate-700">${c.name} <span class="text-cyan-600">(${c.id})</span></span>
+          <span class="text-xs font-bold text-emerald-600">📞 Call</span>
+        </button>
+      `).join('');
+    }
+
+    // ==================== PEERJS ZERO-LAG CALLING ====================
+    function initPeer() {
+      if (peer) { try { peer.destroy(); } catch (e) {} }
+      try {
+        peer = new Peer(state.myId, {
+          config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] }
+        });
+        peer.on('open', () => {
+          document.getElementById('netStatusText').textContent = '● Online & Ready (Zero-Lag)';
+          document.getElementById('netStatusText').className = 'text-[11px] text-emerald-600 font-semibold mt-1';
+        });
+        peer.on('error', (err) => {
+          document.getElementById('netStatusText').textContent = 'Network: ' + err.type;
+        });
+        peer.on('connection', (conn) => {
+          conn.on('data', (data) => {
+            if (data && data.type === 'ID_CHANGE') {
+              const c = state.contacts.find(x => x.id === data.oldId);
+              const note = `changed from ${data.oldName || data.oldId} → ${data.newId}`;
+              if (c) { c.id = data.newId; c.name = data.newName || c.name; c.oldNote = note; }
+              state.notifications.unshift(`${data.oldName || data.oldId} (${note})`);
+              persist();
+              syncIdentityUI();
+              renderContacts();
+              showToast(`ID Updated: ${data.oldId} → ${data.newId}`);
+            }
+          });
+        });
+        peer.on('call', (call) => {
+          incomingCallObj = call;
+          const found = state.contacts.find(c => c.id === call.peer);
+          document.getElementById('incomingCallerName').textContent = found ? found.name : call.peer;
+          document.getElementById('incomingCallerNote').textContent = found && found.oldNote ? `(${found.oldNote})` : '';
+          document.getElementById('incomingCallModal').classList.remove('hidden');
+        });
+      } catch (e) {}
+    }
+
+    function startFriendCallFromInput() {
+      const id = document.getElementById('dialPeerInput').value.trim().toUpperCase();
+      if (!id) { showToast('Please enter a Secret ID.'); return; }
+      callPeerById(id, id);
+    }
+
+    async function callPeerById(targetId, label) {
+      try {
+        const stream = await ensureAudioEngine();
+        const call = peer.call(targetId, stream);
+        attachCallEvents(call, label);
+      } catch (e) {
+        showToast('Microphone permission is required for live calls.');
+      }
+    }
+
+    async function acceptIncoming() {
+      document.getElementById('incomingCallModal').classList.add('hidden');
+      try {
+        const stream = await ensureAudioEngine();
+        incomingCallObj.answer(stream);
+        attachCallEvents(incomingCallObj, incomingCallObj.peer);
+      } catch (e) {
+        showToast('Allow microphone access to answer the call.');
+      }
+    }
+
+    function declineIncoming() {
+      document.getElementById('incomingCallModal').classList.add('hidden');
+      if (incomingCallObj) incomingCallObj.close();
+    }
+
+    function attachCallEvents(call, label) {
+      activeCall = call;
+      document.getElementById('callPartnerName').textContent = label;
+      const found = state.contacts.find(c => c.id === call.peer);
+      document.getElementById('callPartnerSub').textContent = found && found.oldNote ? `(${found.oldNote})` : call.peer;
+      document.getElementById('activeCallOverlay').classList.remove('hidden');
+      callSeconds = 0;
+      clearInterval(callTimerInterval);
+      callTimerInterval = setInterval(() => {
+        callSeconds++;
+        const m = String(Math.floor(callSeconds / 60)).padStart(2, '0');
+        const s = String(callSeconds % 60).padStart(2, '0');
+        document.getElementById('callTimer').textContent = `${m}:${s}`;
+      }, 1000);
+      call.on('stream', (remoteStream) => { document.getElementById('remoteAudio').srcObject = remoteStream; });
+      call.on('close', endActiveCall);
+    }
+
+    function endActiveCall() {
+      if (activeCall) { try { activeCall.close(); } catch (e) {} activeCall = null; }
+      clearInterval(callTimerInterval);
+      document.getElementById('activeCallOverlay').classList.add('hidden');
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      if (localStream) localStream.getAudioTracks().forEach(t => t.enabled = !isMuted);
+      document.getElementById('muteBtn').classList.toggle('bg-rose-600', isMuted);
+    }
+
+    function toggleRecording() {
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop();
+        document.getElementById('recordBtn').classList.remove('bg-rose-600');
+        showToast('Recording saved to your device!');
+        return;
+      }
+      if (!destNode) { showToast('Start a call first to record audio.'); return; }
+      recordedChunks = [];
+      mediaRecorder = new MediaRecorder(destNode.stream);
+      mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'VoxShadow-Call.webm'; a.click();
+      };
+      mediaRecorder.start();
+      document.getElementById('recordBtn').classList.add('bg-rose-600');
+      showToast('Recording started...');
+    }
+
+    // ==================== WEB AUDIO VOICE ENGINE ====================
+    async function ensureAudioEngine() {
+      const ctx = getOrCreateAudioCtx();
+      if (destNode) return destNode.stream;
+      const constraints = {
+        audio: {
+          echoCancellation: document.getElementById('optEcho').checked,
+          noiseSuppression: document.getElementById('optNoise').checked,
+          autoGainControl: document.getElementById('optGain').checked
+        }
+      };
+      localStream = await navigator.mediaDevices.getUserMedia(constraints);
+      sourceNode = ctx.createMediaStreamSource(localStream);
+      destNode = ctx.createMediaStreamDestination();
+
+      biquad = ctx.createBiquadFilter();
+      bandpass = ctx.createBiquadFilter();
+      bandpass.type = 'bandpass';
+      bandpass.frequency.value = 1400;
+      bandpass.Q.value = 2.2;
+
+      pitchDelay = ctx.createDelay(0.1);
+      pitchDelay.delayTime.value = 0.02;
+      pitchLfo = ctx.createOscillator();
+      pitchLfo.type = 'sawtooth';
+      pitchLfo.frequency.value = 0.1;
+      pitchLfoGain = ctx.createGain();
+      pitchLfoGain.gain.value = 0;
+      pitchLfo.connect(pitchLfoGain);
+      pitchLfoGain.connect(pitchDelay.delayTime);
+      pitchLfo.start();
+
+      delayNode = ctx.createDelay(); delayNode.delayTime.value = 0.24;
+      feedbackGain = ctx.createGain(); feedbackGain.gain.value = 0;
+
+      oscNode = ctx.createOscillator(); oscNode.frequency.value = 55; oscNode.start();
+      ringMod = ctx.createGain(); ringMod.gain.value = 0; oscNode.connect(ringMod.gain);
+
+      monitorGain = ctx.createGain(); monitorGain.gain.value = 0;
+      analyser = ctx.createAnalyser(); analyser.fftSize = 64;
+
+      if (ambientGain) {
+        try { ambientGain.connect(destNode); } catch (e) {}
+      }
+
+      applyAudioGraph(currentPreset);
+      animateWave();
+      return destNode.stream;
+    }
+
+    function applyAudioGraph(preset) {
+      if (!audioCtx || !sourceNode) return;
+      try {
+        sourceNode.disconnect();
+        biquad.disconnect();
+        bandpass.disconnect();
+        pitchDelay.disconnect();
+        ringMod.disconnect();
+        delayNode.disconnect();
+        feedbackGain.disconnect();
+      } catch (e) {}
+
+      const pitchVal = Number(document.getElementById('pitchSlider').value);
+      const bassVal = Number(document.getElementById('bassSlider').value);
+
+      if (preset.id === 'fx_walkie') {
+        sourceNode.connect(bandpass);
+        bandpass.connect(destNode);
+        bandpass.connect(monitorGain);
+        bandpass.connect(analyser);
+      } else if (preset.robot) {
+        oscNode.frequency.value = 65;
+        sourceNode.connect(ringMod);
+        ringMod.connect(destNode);
+        ringMod.connect(monitorGain);
+        ringMod.connect(analyser);
+      } else if (preset.echo) {
+        feedbackGain.gain.value = preset.id === 'fx_scary' ? 0.58 : 0.45;
+        biquad.type = 'lowshelf';
+        biquad.frequency.value = 240;
+        biquad.gain.value = preset.id === 'fx_scary' ? 20 : bassVal;
+        sourceNode.connect(biquad);
+        biquad.connect(destNode);
+        biquad.connect(monitorGain);
+        biquad.connect(delayNode);
+        delayNode.connect(feedbackGain);
+        feedbackGain.connect(delayNode);
+        delayNode.connect(destNode);
+        delayNode.connect(monitorGain);
+        biquad.connect(analyser);
+      } else {
+        biquad.type = pitchVal >= 4 ? 'highshelf' : 'lowshelf';
+        biquad.frequency.value = pitchVal >= 4 ? 1700 : 280;
+        biquad.gain.value = pitchVal >= 4 ? Math.min(22, pitchVal * 1.8) : bassVal;
+
+        if (Math.abs(pitchVal) >= 3) {
+          pitchLfo.frequency.value = Math.abs(pitchVal) * 1.1;
+          pitchLfoGain.gain.value = pitchVal > 0 ? 0.009 : 0.015;
+          sourceNode.connect(pitchDelay);
+          pitchDelay.connect(biquad);
+        } else {
+          pitchLfoGain.gain.value = 0;
+          sourceNode.connect(biquad);
+        }
+        biquad.connect(destNode);
+        biquad.connect(monitorGain);
+        biquad.connect(analyser);
+      }
+      monitorGain.connect(audioCtx.destination);
+    }
+
+    function setLabCategory(cat) {
+      currentLabCat = cat;
+      document.querySelectorAll('.cat-btn').forEach(b => {
+        const active = b.dataset.cat === cat;
+        b.className = 'cat-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold ' + (active ? 'bg-cyan-500 text-white' : 'bg-slate-100 text-slate-600');
+      });
+      renderLabPresets();
+    }
+
+    function renderLabPresets() {
+      const list = VOICE_PRESETS.filter(p => p.cat === currentLabCat);
+      document.getElementById('presetGrid').innerHTML = list.map(p => `
+        <button onclick="selectVoicePreset('${p.id}', true)" class="p-3 rounded-xl border text-left transition active:scale-95 ${currentPreset.id === p.id ? 'bg-cyan-50 border-cyan-400 text-cyan-800' : 'bg-slate-50 border-slate-200 text-slate-700'}">
+          <div class="text-lg">${p.icon}</div>
+          <div class="text-xs font-bold mt-1">${p.name}</div>
+        </button>
+      `).join('');
+    }
+
+    function renderFavorites() {
+      document.getElementById('favSlotsBar').innerHTML = state.favorites.map(id => {
+        const p = VOICE_PRESETS.find(x => x.id === id) || VOICE_PRESETS[0];
+        return `<button onclick="selectVoicePreset('${p.id}', true)" class="p-2 rounded-xl border text-center active:scale-95 ${currentPreset.id === p.id ? 'bg-cyan-500 text-white border-cyan-500' : 'bg-slate-50 text-slate-700 border-slate-200'}">
+          <div class="text-base">${p.icon}</div>
+          <div class="text-[10px] font-bold truncate">${p.name}</div>
+        </button>`;
+      }).join('');
+    }
+
+    function renderCallVoiceQuickBar() {
+      document.getElementById('callVoiceQuickBar').innerHTML = VOICE_PRESETS.map(p => `
+        <button onclick="selectVoicePreset('${p.id}', false)" class="shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-bold ${currentPreset.id === p.id ? 'bg-cyan-500 text-white' : 'bg-slate-800 text-slate-300'}">${p.icon} ${p.name}</button>
+      `).join('');
+    }
+
+    function renderScriptVoiceSelect() {
+      const sel = document.getElementById('scriptVoiceSelect');
+      if (!sel) return;
+      sel.innerHTML = VOICE_PRESETS.map(p => `<option value="${p.id}" ${p.id === currentPreset.id ? 'selected' : ''}>${p.icon} ${p.name}</option>`).join('');
+    }
+
+    async function selectVoicePreset(id, autoPreview = false) {
+      const p = VOICE_PRESETS.find(x => x.id === id);
+      if (!p) return;
+      currentPreset = p;
+      document.getElementById('pitchSlider').value = p.pitch;
+      document.getElementById('bassSlider').value = p.bass;
+      document.getElementById('pitchVal').textContent = p.pitch;
+      document.getElementById('bassVal').textContent = p.bass;
+      document.getElementById('heroPresetName').textContent = p.name;
+      renderLabPresets();
+      renderFavorites();
+      renderCallVoiceQuickBar();
+      renderScriptVoiceSelect();
+      try {
+        await ensureAudioEngine();
+        applyAudioGraph(p);
+      } catch (e) {}
+      if (autoPreview) previewCurrentVoice();
+      else showToast(`Voice active: ${p.name}`);
+    }
+
+    function updateSliders() {
+      document.getElementById('pitchVal').textContent = document.getElementById('pitchSlider').value;
+      document.getElementById('bassVal').textContent = document.getElementById('bassSlider').value;
+      if (audioCtx && sourceNode) applyAudioGraph(currentPreset);
+    }
+
+    function resetToNormal() {
+      selectVoicePreset('normal', false);
+      setAmbient('none');
+      stopAllSpeech();
+      showToast('Reset to Normal Voice');
+    }
+
+    async function toggleSelfTest() {
+      try {
+        await ensureAudioEngine();
+        isSelfTesting = !isSelfTesting;
+        monitorGain.gain.value = isSelfTesting ? 0.75 : 0;
+        const btn = document.getElementById('selfTestBtn');
+        btn.textContent = isSelfTesting ? 'Self-Test: ON' : 'Self-Test: OFF';
+        btn.classList.toggle('bg-emerald-600', isSelfTesting);
+      } catch (e) {
+        showToast('Preview blocked mic — playing EN + HI voice demo.');
+        previewCurrentVoice();
+      }
+    }
+
+    // ==================== CONSISTENT EN + HI VOICE CHECK ====================
+    function saveTestSentences() {
+      state.testEn = document.getElementById('testEnInput').value.trim() || DEFAULT_EN_SENTENCE;
+      state.testHi = document.getElementById('testHiInput').value.trim() || DEFAULT_HI_SENTENCE;
+      persist();
+      showToast('Test sentences updated!');
+    }
+
+    function resetTestSentences() {
+      state.testEn = DEFAULT_EN_SENTENCE;
+      state.testHi = DEFAULT_HI_SENTENCE;
+      persist();
+      syncIdentityUI();
+      showToast('Restored default test sentences.');
+    }
+
+    function getConfiguredUtterance(text, langHint) {
+      const u = new SpeechSynthesisUtterance(text);
+      if (langHint) u.lang = langHint;
+
+      const sliderDelta = (Number(document.getElementById('pitchSlider').value) - currentPreset.pitch) * 0.06;
+      let finalPitch = (currentPreset.spPitch || 1.0) + sliderDelta;
+      finalPitch = Math.max(0.15, Math.min(2.0, finalPitch));
+      u.pitch = finalPitch;
+      u.rate = currentPreset.rate || 1.0;
+
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (voices.length) {
+        if (langHint && langHint.startsWith('hi')) {
+          const hiVoice = voices.find(v => /hi-IN|hindi/i.test(v.lang + ' ' + v.name));
+          if (hiVoice) u.voice = hiVoice;
+        } else {
+          if (currentPreset.id === 'ai_female' || currentPreset.cat === 'kid') {
+            const fem = voices.find(v => /en/i.test(v.lang) && /female|samantha|zira|aria|google us english/i.test(v.name));
+            if (fem) u.voice = fem;
+          } else if (currentPreset.cat === 'male' || currentPreset.id === 'fx_scary') {
+            const male = voices.find(v => /en/i.test(v.lang) && /male|david|daniel|alex|google uk english male/i.test(v.name));
+            if (male) u.voice = male;
+          }
+        }
+      }
+      return u;
+    }
+
+    function previewCurrentVoice() {
+      if (!('speechSynthesis' in window)) {
+        showToast('Gemini Preview blocks Phone Speech. Open in Chrome (GitHub Pages) for real Hindi/English voice!');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const enText = (document.getElementById('testEnInput').value || DEFAULT_EN_SENTENCE).trim();
+      const hiText = (document.getElementById('testHiInput').value || DEFAULT_HI_SENTENCE).trim();
+
+      const uEn = getConfiguredUtterance(enText, 'en-US');
+      const uHi = getConfiguredUtterance(hiText, 'hi-IN');
+
+      uEn.onend = () => {
+        if (hiText) window.speechSynthesis.speak(uHi);
+      };
+      window.speechSynthesis.speak(uEn);
+      showToast(`Testing ${currentPreset.name} (English → Hindi)`);
+    }
+
+    function stopAllSpeech() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    // ==================== SCRIPT VOICE STUDIO ====================
+    async function generateScriptFromTopic() {
+      const topic = document.getElementById('scriptTopicInput').value.trim();
+      if (!topic) { showToast('Enter a topic first!'); return; }
+      const btn = document.getElementById('genScriptBtn');
+      btn.textContent = '...';
+      btn.disabled = true;
+
+      let generated = '';
+      if (state.geminiKey) {
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${state.geminiKey}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: `Write a short, super funny, natural YouTube Shorts / Reels voiceover script (4-6 lines) in a mix of English and Hindi about: "${topic}". Keep it punchy and easy to speak aloud.` }] }]
+            })
+          });
+          const data = await res.json();
+          generated = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        } catch (e) {}
+      }
+
+      if (!generated) {
+        generated = `Hello everyone! This is my voice, you like it?\nयह मेरी आवाज़ है, क्या आपको यह पसंद आई?\n\nAaj ka topic hai: ${topic}!\nWait till you hear what happens next — maine apni aawaz bilkul badal li hai!\nAgar video pasand aaye toh like aur subscribe zaroor karna!`;
+      }
+
+      document.getElementById('scriptTextArea').value = generated.trim();
+      btn.textContent = '✨ Generate';
+      btn.disabled = false;
+      showToast('Script generated! Tap Speak Script to hear it.');
+    }
+
+    function playScriptAloud() {
+      if (!('speechSynthesis' in window)) {
+        showToast('Gemini Preview blocks Phone Speech. Open in Chrome (GitHub Pages) for real script voice!');
+        return;
+      }
+      const raw = document.getElementById('scriptTextArea').value.trim();
+      if (!raw) { showToast('Write or generate a script first.'); return; }
+      window.speechSynthesis.cancel();
+
+      const lines = raw.split(/\n+/).map(l => l.trim()).filter(Boolean);
+      let idx = 0;
+      function speakNext() {
+        if (idx >= lines.length) return;
+        const line = lines[idx++];
+        const isHindi = /[\u0900-\u097F]/.test(line);
+        const u = getConfiguredUtterance(line, isHindi ? 'hi-IN' : 'en-US');
+        u.onend = speakNext;
+        window.speechSynthesis.speak(u);
+      }
+      speakNext();
+      showToast(`Speaking script in ${currentPreset.name} voice...`);
+    }
+
+    async function toggleScriptVoiceoverRecord() {
+      const btn = document.getElementById('scriptRecBtn');
+      if (scriptRecorder && scriptRecorder.state === 'recording') {
+        scriptRecorder.stop();
+        btn.textContent = '🎙️ Record & Download Voiceover Audio (.webm)';
+        btn.classList.replace('bg-slate-900', 'bg-rose-500');
+        return;
+      }
+      try {
+        const stream = await ensureAudioEngine();
+        scriptChunks = [];
+        scriptRecorder = new MediaRecorder(stream);
+        scriptRecorder.ondataavailable = (e) => { if (e.data.size > 0) scriptChunks.push(e.data); };
+        scriptRecorder.onstop = () => {
+          const blob = new Blob(scriptChunks, { type: 'audio/webm' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `VoxShadow-Script-${currentPreset.id}.webm`;
+          a.click();
+          showToast('Voiceover audio downloaded!');
+        };
+        scriptRecorder.start();
+        btn.textContent = '⏹️ Stop & Save Audio (.webm)';
+        btn.classList.replace('bg-rose-500', 'bg-slate-900');
+        showToast('Recording! Read your script aloud now...');
+      } catch (e) {
+        showToast('Open on GitHub Pages / Chrome and allow mic to record & download audio!');
+      }
+    }
+
+    function downloadScriptTxt() {
+      const text = document.getElementById('scriptTextArea').value.trim();
+      if (!text) { showToast('Script is empty.'); return; }
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'VoxShadow-Script.txt';
+      a.click();
+      showToast('Script downloaded (.txt)!');
+    }
+
+    function copyScriptText() {
+      const text = document.getElementById('scriptTextArea').value.trim();
+      if (!text) { showToast('Script is empty.'); return; }
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Script copied!');
+    }
+
+    // ==================== REALISTIC AMBIENT & SOUNDBOARD (NO MIC REQUIRED) ====================
+    function stopAmbientNodes() {
+      if (ambientTimer) { clearInterval(ambientTimer); ambientTimer = null; }
+      if (ambientSource) { try { ambientSource.stop(); ambientSource.disconnect(); } catch (e) {} ambientSource = null; }
+      if (ambientLfo) { try { ambientLfo.stop(); ambientLfo.disconnect(); } catch (e) {} ambientLfo = null; }
+      if (ambientFilter) { try { ambientFilter.disconnect(); } catch (e) {} ambientFilter = null; }
+    }
+
+    function playCarHorn(ctx, targetNode, isScooter = false) {
+      const now = ctx.currentTime;
+      const freqs = isScooter ? [620, 780] : [380, 475];
+      const playHonk = (start, dur) => {
+        freqs.forEach(f => {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          const lp = ctx.createBiquadFilter();
+          o.type = 'sawtooth';
+          o.frequency.setValueAtTime(f, start);
+          lp.type = 'lowpass';
+          lp.frequency.value = isScooter ? 1800 : 1200;
+          g.gain.setValueAtTime(0.001, start);
+          g.gain.linearRampToValueAtTime(0.14, start + 0.02);
+          g.gain.setValueAtTime(0.14, start + dur - 0.03);
+          g.gain.exponentialRampToValueAtTime(0.001, start + dur);
+          o.connect(lp); lp.connect(g); g.connect(targetNode);
+          o.start(start); o.stop(start + dur + 0.02);
+        });
+      };
+      playHonk(now, 0.16);
+      playHonk(now + 0.22, 0.24);
+    }
+
+    function playTrainHorn(ctx, targetNode) {
+      const now = ctx.currentTime;
+      [277, 349, 415].forEach(f => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        const lp = ctx.createBiquadFilter();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(f, now);
+        lp.type = 'lowpass';
+        lp.frequency.value = 900;
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.11, now + 0.15);
+        g.gain.setValueAtTime(0.11, now + 0.9);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 1.35);
+        o.connect(lp); lp.connect(g); g.connect(targetNode);
+        o.start(now); o.stop(now + 1.4);
+      });
+    }
+
+    function playTrackClack(ctx, targetNode) {
+      const now = ctx.currentTime;
+      const clack = (t) => {
+        const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.06), ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / 350);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass'; bp.frequency.value = 620; bp.Q.value = 1.5;
+        const g = ctx.createGain();
+        g.gain.value = 0.55;
+        src.connect(bp); bp.connect(g); g.connect(targetNode);
+        src.start(t);
+      };
+      clack(now);
+      clack(now + 0.13);
+      clack(now + 0.42);
+      clack(now + 0.55);
+    }
+
+    async function setAmbient(type) {
+      currentAmbient = type;
+      document.querySelectorAll('.amb-btn').forEach(b => {
+        const active = b.dataset.amb === type;
+        b.className = 'amb-btn shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold ' + (active ? 'bg-cyan-500 text-white' : 'bg-slate-100 text-slate-600');
+      });
+      stopAmbientNodes();
+      if (type === 'none') {
+        showToast('Ambient sound turned off.');
+        return;
+      }
+
+      try {
+        const ctx = getOrCreateAudioCtx();
+        if (!ambientGain) {
+          ambientGain = ctx.createGain();
+          ambientGain.connect(ctx.destination);
+          if (destNode) ambientGain.connect(destNode);
+        }
+
+        const len = ctx.sampleRate * 3;
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0, lastOut = 0;
+        for (let i = 0; i < len; i++) {
+          const white = Math.random() * 2 - 1;
+          if (type === 'rain') {
+            b0 = 0.99765 * b0 + white * 0.0990460;
+            b1 = 0.96300 * b1 + white * 0.2965164;
+            b2 = 0.57000 * b2 + white * 1.0526913;
+            data[i] = (b0 + b1 + b2 + white * 0.1848) * 0.18;
+          } else {
+            lastOut = (lastOut + 0.02 * white) / 1.02;
+            data[i] = lastOut * 2.4;
+          }
+        }
+
+        ambientSource = ctx.createBufferSource();
+        ambientSource.buffer = buf;
+        ambientSource.loop = true;
+
+        ambientFilter = ctx.createBiquadFilter();
+        if (type === 'rain') {
+          ambientFilter.type = 'bandpass';
+          ambientFilter.frequency.value = 1150;
+          ambientFilter.Q.value = 0.65;
+          ambientSource.connect(ambientFilter);
+          ambientFilter.connect(ambientGain);
+        } else if (type === 'wind') {
+          ambientFilter.type = 'bandpass';
+          ambientFilter.frequency.value = 450;
+          ambientFilter.Q.value = 3.5;
+          ambientLfo = ctx.createOscillator();
+          ambientLfo.frequency.value = 0.22;
+          const lfoGain = ctx.createGain();
+          lfoGain.gain.value = 260;
+          ambientLfo.connect(lfoGain);
+          lfoGain.connect(ambientFilter.frequency);
+          ambientLfo.start();
+          ambientSource.connect(ambientFilter);
+          ambientFilter.connect(ambientGain);
+        } else if (type === 'city') {
+          ambientFilter.type = 'lowpass';
+          ambientFilter.frequency.value = 190;
+          ambientSource.connect(ambientFilter);
+          ambientFilter.connect(ambientGain);
+          playCarHorn(ctx, ambientGain, false);
+          let tick = 0;
+          ambientTimer = setInterval(() => {
+            if (currentAmbient !== 'city') return;
+            tick++;
+            playCarHorn(ctx, ambientGain, tick % 2 === 0);
+          }, 2600);
+        } else if (type === 'train') {
+          ambientFilter.type = 'bandpass';
+          ambientFilter.frequency.value = 520;
+          ambientFilter.Q.value = 0.9;
+          ambientSource.connect(ambientFilter);
+          ambientFilter.connect(ambientGain);
+          playTrackClack(ctx, ambientGain);
+          let step = 0;
+          ambientTimer = setInterval(() => {
+            if (currentAmbient !== 'train') return;
+            step++;
+            playTrackClack(ctx, ambientGain);
+            if (step % 4 === 0) playTrainHorn(ctx, ambientGain);
+          }, 950);
+        }
+
+        ambientSource.start();
+        updateAmbientVolume();
+        showToast(`Playing ambient: ${type.toUpperCase()}`);
+      } catch (e) {
+        showToast('Tap once to unlock audio playback.');
+      }
+    }
+
+    function updateAmbientVolume() {
+      if (ambientGain) ambientGain.gain.value = (Number(document.getElementById('ambVolSlider').value) / 100) * 0.85;
+    }
+
+    function playSfx(type) {
+      try {
+        const ctx = getOrCreateAudioCtx();
+        const now = ctx.currentTime;
+
+        if (type === 'laugh') {
+          if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance('Ha ha ha ha! Hahaha!');
+            u.pitch = 1.25;
+            u.rate = 1.25;
+            window.speechSynthesis.speak(u);
+          } else {
+            [0, 0.16, 0.32, 0.48, 0.66].forEach((offset, idx) => {
+              const o = ctx.createOscillator();
+              const bp = ctx.createBiquadFilter();
+              const g = ctx.createGain();
+              o.type = 'sawtooth';
+              o.frequency.setValueAtTime(340 - idx * 18, now + offset);
+              o.frequency.exponentialRampToValueAtTime(210 - idx * 12, now + offset + 0.12);
+              bp.type = 'bandpass'; bp.frequency.value = 1100; bp.Q.value = 2.5;
+              g.gain.setValueAtTime(0.001, now + offset);
+              g.gain.linearRampToValueAtTime(0.35, now + offset + 0.02);
+              g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.13);
+              o.connect(bp); bp.connect(g); g.connect(ctx.destination);
+              if (destNode) g.connect(destNode);
+              o.start(now + offset); o.stop(now + offset + 0.14);
+            });
+          }
+          return;
+        }
+
+        if (type === 'bleep') {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(1000, now);
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(0.32, now + 0.015);
+          g.gain.setValueAtTime(0.32, now + 0.42);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+          osc.connect(g); g.connect(ctx.destination);
+          if (destNode) g.connect(destNode);
+          osc.start(now); osc.stop(now + 0.48);
+          return;
+        }
+
+        if (type === 'boom') {
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(140, now);
+          osc.frequency.exponentialRampToValueAtTime(30, now + 0.6);
+          g.gain.setValueAtTime(0.01, now);
+          g.gain.linearRampToValueAtTime(0.85, now + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 1.0);
+          osc.connect(g); g.connect(ctx.destination);
+          if (destNode) g.connect(destNode);
+          osc.start(now); osc.stop(now + 1.05);
+          return;
+        }
+
+        if (type === 'drums') {
+          const hitDrum = (startTime, fStart, fEnd, snapVol) => {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(fStart, startTime);
+            o.frequency.exponentialRampToValueAtTime(fEnd, startTime + 0.16);
+            g.gain.setValueAtTime(0.75, startTime);
+            g.gain.exponentialRampToValueAtTime(0.001, startTime + 0.22);
+            o.connect(g); g.connect(ctx.destination);
+            if (destNode) g.connect(destNode);
+            o.start(startTime); o.stop(startTime + 0.24);
+
+            const sBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.12), ctx.sampleRate);
+            const sData = sBuf.getChannelData(0);
+            for (let i = 0; i < sData.length; i++) sData[i] = (Math.random() * 2 - 1) * Math.exp(-i / 1200);
+            const sSrc = ctx.createBufferSource(); sSrc.buffer = sBuf;
+            const sg = ctx.createGain(); sg.gain.value = snapVol;
+            sSrc.connect(sg); sg.connect(ctx.destination);
+            if (destNode) sg.connect(destNode);
+            sSrc.start(startTime);
+          };
+
+          hitDrum(now, 240, 110, 0.45);
+          hitDrum(now + 0.24, 150, 55, 0.25);
+
+          const cBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.85), ctx.sampleRate);
+          const cData = cBuf.getChannelData(0);
+          for (let i = 0; i < cData.length; i++) cData[i] = Math.random() * 2 - 1;
+          const noise = ctx.createBufferSource();
+          noise.buffer = cBuf;
+          const hp = ctx.createBiquadFilter();
+          hp.type = 'highpass'; hp.frequency.value = 3800;
+          const cg = ctx.createGain();
+          cg.gain.setValueAtTime(0.001, now + 0.50);
+          cg.gain.linearRampToValueAtTime(0.55, now + 0.52);
+          cg.gain.exponentialRampToValueAtTime(0.001, now + 1.32);
+          noise.connect(hp); hp.connect(cg); cg.connect(ctx.destination);
+          if (destNode) cg.connect(destNode);
+          noise.start(now + 0.50);
+        }
+      } catch (e) {}
+    }
+
+    // ==================== AI CALL STUDIO (MULTILINGUAL) ====================
+    function renderAiChars() {
+      const all = [...DEFAULT_AIS, ...state.customAis];
+      document.getElementById('aiCharGrid').innerHTML = all.map(a => `
+        <button onclick="selectAiChar('${a.id}')" class="p-2.5 rounded-xl border text-center active:scale-95 ${currentAi.id === a.id ? 'bg-cyan-50 border-cyan-400 text-cyan-800' : 'bg-slate-50 border-slate-200 text-slate-700'}">
+          <div class="text-xl">${a.icon}</div>
+          <div class="text-[11px] font-bold truncate mt-0.5">${a.name}</div>
+        </button>
+      `).join('');
+    }
+
+    function selectAiChar(id) {
+      const all = [...DEFAULT_AIS, ...state.customAis];
+      currentAi = all.find(x => x.id === id) || DEFAULT_AIS[0];
+      document.getElementById('activeAiAvatar').textContent = currentAi.icon;
+      document.getElementById('activeAiName').textContent = currentAi.name;
+      updateAiSub();
+      renderAiChars();
+    }
+
+    function setAiMood(mood) {
+      currentMood = mood;
+      document.querySelectorAll('.mood-btn').forEach(b => {
+        const active = b.dataset.mood === mood;
+        b.className = 'mood-btn py-2 px-1 rounded-xl text-xs font-bold border ' + (active ? 'bg-emerald-50 text-emerald-700 border-emerald-300' : 'bg-slate-50 text-slate-600 border-slate-200');
+      });
+      updateAiSub();
+    }
+
+    function updateAiSub() {
+      document.getElementById('activeAiSub').textContent = `Mood: ${currentMood.toUpperCase()} • Any Language`;
+    }
+
+    function openCreateAiModal() { document.getElementById('createAiModal').classList.remove('hidden'); }
+    function saveCustomAi() {
+      const name = document.getElementById('newAiName').value.trim();
+      const age = document.getElementById('newAiAge').value.trim();
+      const habit = document.getElementById('newAiHabit').value.trim();
+      if (!name) { showToast('Enter a character name.'); return; }
+      const item = { id: 'custom_' + Date.now(), name, icon: '🌟', pitch: 1.0, rate: 1.0, role: `${age} who ${habit}` };
+      state.customAis.push(item);
+      persist();
+      selectAiChar(item.id);
+      closeModal('createAiModal');
+      showToast(`${name} created!`);
+    }
+
+    function openSkitModal() { document.getElementById('skitModal').classList.remove('hidden'); }
+    function applySkit(scene) {
+      if (scene === 'classroom') { selectAiChar('math_teacher'); setAiMood('angry'); selectVoicePreset('kid_tiny', false); }
+      else if (scene === 'grandpa_house') { selectAiChar('grandpa'); setAiMood('funny'); setAmbient('rain'); }
+      else { selectAiChar('big_bro'); setAiMood('funny'); setAmbient('city'); }
+      closeModal('skitModal');
+      switchTab('ai');
+      showToast('Skit Scene Loaded!');
+    }
+
+    function toggleAiCall() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) { showToast('Use the text box below or open in Chrome for live voice AI call.'); return; }
+      if (aiCallActive) {
+        aiCallActive = false;
+        if (recognition) recognition.stop();
+        document.getElementById('aiCallBtn').textContent = '📞 Call AI';
+        document.getElementById('aiCallBtn').classList.replace('bg-rose-600', 'bg-cyan-500');
+        return;
+      }
+      aiCallActive = true;
+      document.getElementById('aiCallBtn').textContent = '🔴 End AI';
+      document.getElementById('aiCallBtn').classList.replace('bg-cyan-500', 'bg-rose-600');
+      recognition = new SpeechRec();
+      recognition.continuous = false;
+      recognition.interimResults = false;
+      recognition.onresult = (e) => {
+        const text = e.results[0][0].transcript;
+        addAiBubble('You', text, true);
+        respondAsAi(text);
+      };
+      recognition.onerror = () => {
+        aiCallActive = false;
+        document.getElementById('aiCallBtn').textContent = '📞 Call AI';
+        document.getElementById('aiCallBtn').classList.replace('bg-rose-600', 'bg-cyan-500');
+        showToast('Mic blocked in Gemini Preview! Type below or open in Chrome (GitHub Pages).');
+      };
+      recognition.onend = () => { if (aiCallActive) try { recognition.start(); } catch (e) {} };
+      try { recognition.start(); showToast('Listening... speak in any language!'); } catch (e) { showToast('Mic blocked in preview.'); }
+    }
+
+    function sendAiText() {
+      const inp = document.getElementById('aiTextInput');
+      const text = inp.value.trim();
+      if (!text) return;
+      inp.value = '';
+      addAiBubble('You', text, true);
+      respondAsAi(text);
+    }
+
+    function addAiBubble(sender, text, isUser) {
+      const log = document.getElementById('aiChatLog');
+      if (log.children.length === 1 && log.textContent.includes('Tap Call AI')) log.innerHTML = '';
+      const div = document.createElement('div');
+      div.className = isUser ? 'text-right' : 'text-left';
+      div.innerHTML = `<span class="inline-block px-3 py-2 rounded-2xl max-w-[85%] ${isUser ? 'bg-cyan-500 text-white' : 'bg-white border border-slate-200 text-slate-800'}"><strong>${sender}:</strong> ${text}</span>`;
+      log.appendChild(div);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    async function respondAsAi(userText) {
+      let reply = '';
+      if (state.geminiKey) {
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${state.geminiKey}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: `Stay in character as a ${currentAi.role}. Your mood is ${currentMood}. Reply in the exact same language the user used (Hindi, English, Urdu, Tamil, etc.) in 1-2 short natural spoken sentences. User said: ${userText}` }] }]
+            })
+          });
+          const data = await res.json();
+          reply = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        } catch (e) {}
+      }
+      if (!reply) {
+        const isHindi = /[\u0900-\u097F]/.test(userText);
+        if (currentMood === 'angry') reply = isHindi ? 'ओए! ठीक से बात करो, होमवर्क किया कि नहीं?' : 'Hey! Focus properly! Did you finish your work?';
+        else if (currentMood === 'shy') reply = isHindi ? 'अरे... मुझे थोड़ा शर्म आ रही है, पर तुम्हारी बात अच्छी लगी।' : 'Um... I am a little shy, but that sounds nice!';
+        else reply = isHindi ? `हाहा! बहुत मस्त बात बोली तुमने। ${currentAi.name} तुम्हारे साथ है!` : `Haha! That was hilarious! ${currentAi.name} is ready for the video!`;
+      }
+      addAiBubble(currentAi.name, reply, false);
+      speakAiReply(reply);
+    }
+
+    function speakAiReply(text) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const isHindi = /[\u0900-\u097F]/.test(text);
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = isHindi ? 'hi-IN' : 'en-US';
+      u.pitch = currentAi.pitch;
+      u.rate = currentAi.rate;
+      window.speechSynthesis.speak(u);
+    }
+
+    // ==================== SETTINGS & PWA ====================
+    function saveGeminiKey() {
+      state.geminiKey = document.getElementById('geminiKeyInput').value.trim();
+      persist();
+      showToast('API Key saved!');
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+    });
+
+    async function triggerPwaInstall() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        if (choice.outcome === 'accepted') showToast('VoxShadow installed!');
+        deferredPrompt = null;
+      } else {
+        showToast('Open in Chrome menu → "Add to Home screen" to install!');
+      }
+    }
+
+    // ==================== WAVEFORM VISUALIZER ====================
+    function drawIdleWave() {
+      const c = document.getElementById('waveCanvas');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, c.height / 2);
+      ctx.lineTo(c.width, c.height / 2);
+      ctx.stroke();
+    }
+
+    function animateWave() {
+      if (!analyser) return;
+      requestAnimationFrame(animateWave);
+      const c = document.getElementById('waveCanvas');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      analyser.getByteFrequencyData(data);
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, c.width, c.height);
+      const bw = c.width / data.length;
+      for (let i = 0; i < data.length; i++) {
+        const h = (data[i] / 255) * c.height;
+        ctx.fillStyle = '#00b4d8';
+        ctx.fillRect(i * bw, c.height - h, bw - 2, h);
+      }
+    }
+
+    // ==================== INIT APP ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      syncIdentityUI();
+      renderLabPresets();
+      renderFavorites();
+      renderCallVoiceQuickBar();
+      renderScriptVoiceSelect();
+      renderAiChars();
+      renderContacts();
+      drawIdleWave();
+      initPeer();
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.getVoices();
+      }
+    });
+  </script>
+</body>
+</html>
+```
